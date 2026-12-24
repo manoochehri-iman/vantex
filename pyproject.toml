@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vantex"
+version = "0.1.0"
+description = "Deterministic, stdlib-only repository analysis with honest language-detection and Python structural signals."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "Iman", email = "301532955+manoochehri-iman@users.noreply.github.com" },
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "ruff>=0.17",
+    "mypy>=2.5",
+]
+
+[project.scripts]
+vantex = "vantex.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["vantex*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff.lint]
+# TRY004 would force ValueError -> TypeError in a public data class, which is
+# an API/semantic change and is intentionally left for a separate decision.
+ignore = ["TRY004"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
