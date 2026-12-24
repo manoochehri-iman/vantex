@@ -168,7 +168,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Directory that all tool paths must stay inside (default: .)",
     )
 
-    args = parser.parse_args(argv)
+    subcommands.add_parser(
+        "workbench",
+        help="Optional local workbench settings, consents and UI shell",
+    )
+
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "workbench":
+        import importlib
+
+        module = importlib.import_module("vantex.workbench.cli")
+        return int(module.main(raw[1:]))
+
+    args = parser.parse_args(raw)
 
     if args.command == "mcp":
         from vantex.mcp import MCPServer

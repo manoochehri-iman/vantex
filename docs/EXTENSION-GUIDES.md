@@ -17,6 +17,7 @@ Readiness lives in `vantex.extensions` (`KIND_CONTRACTS`, `AnalysisOptions`,
 | `policy` | `PolicyExtension` | `check(snapshot, options, registry)` |
 | `mcp_tool` | `MCPToolExtension` | `call(snapshot, options, registry)` |
 | `renderer` | `RendererExtension` | `render(snapshot, options, registry)` |
+| `page` | `PageExtension` | `page()` (optional workbench, [ADR 0002](../ADR/0002-workbench-architecture.md)) |
 
 Every provider exposes an `ExtensionDescriptor` with a unique `id`, `version`,
 `kind`, `capabilities`, `coverage_note` and `enabled_by_default`. Providers
