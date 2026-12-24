@@ -150,7 +150,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Root of the analyzed source tree (default: .)",
     )
 
+    mcp = subcommands.add_parser(
+        "mcp",
+        help="Start the local, read-only MCP stdio server",
+    )
+    mcp_sub = mcp.add_subparsers(dest="mcp_command", required=True)
+    mcp_serve = mcp_sub.add_parser("serve", help="Serve JSON-RPC 2.0 on stdio")
+    mcp_serve.add_argument(
+        "--root",
+        type=Path,
+        default=Path("."),
+        help="Directory that all tool paths must stay inside (default: .)",
+    )
+
     args = parser.parse_args(argv)
+
+    if args.command == "mcp":
+        from vantex.mcp import MCPServer
+
+        return MCPServer(args.root).serve_stdio()
 
     if args.command == "verify":
         try:
