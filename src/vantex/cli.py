@@ -62,6 +62,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "Analyse a local repository and produce a Markdown or JSON report."
         ),
     )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="vantex 0.1.0",
+    )
     subcommands = parser.add_subparsers(
         dest="command",
         required=True,

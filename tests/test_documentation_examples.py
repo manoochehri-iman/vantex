@@ -10,7 +10,7 @@ from vantex.reporting import SECTION_REGISTRY
 from vantex.repository.discovery import WarningCode
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTS = ("README.md", "docs/VANTEX.md")
+DOCUMENTS = ("README.md", "docs/VANTEX.md", "docs/EXTENSION-GUIDES.md")
 PYTHON_BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
 
 

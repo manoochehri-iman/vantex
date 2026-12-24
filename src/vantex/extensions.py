@@ -12,7 +12,10 @@ import importlib.metadata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from vantex.repository.discovery import RepositorySnapshot
 
 ENTRY_POINT_GROUP = "vantex.extensions"
 
@@ -92,7 +95,143 @@ class AnalysisOptions:
 class ExtensionProvider(Protocol):
     """Any object exposing a validated :class:`ExtensionDescriptor`."""
 
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+
+@dataclass(frozen=True, slots=True)
+class DescriptorProvider:
+    """Declaration-only provider for capabilities executed by the v0 core.
+
+    Optional providers implement one of the typed ``*Extension`` protocols
+    below instead; the core never imports a concrete optional provider.
+    """
+
     descriptor: ExtensionDescriptor
+
+
+class DiscoveryExtension(Protocol):
+    """Add or filter discovery inputs without mutating the snapshot."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def discover(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class LanguageProfileExtension(Protocol):
+    """Declare language capabilities and cross-language inventory edges."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def profile(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class AnalyzerExtension(Protocol):
+    """Produce a deterministic typed analysis artifact from a snapshot."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def analyze(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class RuleExtension(Protocol):
+    """Evaluate one rule family against an analysis artifact."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def evaluate(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class OutputExtension(Protocol):
+    """Produce an additive report or export artifact."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def render(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class PolicyExtension(Protocol):
+    """Check declared zones and policy constraints."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def check(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class MCPToolExtension(Protocol):
+    """Add an optional, strictly read-only MCP tool."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def call(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+class RendererExtension(Protocol):
+    """Render an existing artifact for a UI without duplicating analysis."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def render(
+        self,
+        snapshot: RepositorySnapshot,
+        options: AnalysisOptions,
+        registry: ExtensionRegistry,
+    ) -> object: ...
+
+
+KIND_CONTRACTS: dict[ExtensionKind, type] = {
+    ExtensionKind.DISCOVERY: DiscoveryExtension,
+    ExtensionKind.LANGUAGE_PROFILE: LanguageProfileExtension,
+    ExtensionKind.ANALYZER: AnalyzerExtension,
+    ExtensionKind.RULE: RuleExtension,
+    ExtensionKind.OUTPUT: OutputExtension,
+    ExtensionKind.POLICY: PolicyExtension,
+    ExtensionKind.MCP_TOOL: MCPToolExtension,
+    ExtensionKind.RENDERER: RendererExtension,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,7 +350,73 @@ class ExtensionRegistry:
         return tuple(warnings)
 
 
-def default_registry() -> ExtensionRegistry:
-    """Return the registry with built-in optional providers registered."""
+BUILTIN_DESCRIPTORS: tuple[ExtensionDescriptor, ...] = (
+    ExtensionDescriptor(
+        id="vantex.core.discovery",
+        version="0.1.0",
+        kind=ExtensionKind.DISCOVERY,
+        capabilities=("local-repository", "warning-registry"),
+        coverage_note="v0 local discovery executed by core; no remote sources",
+        enabled_by_default=True,
+    ),
+    ExtensionDescriptor(
+        id="vantex.core.languages",
+        version="0.1.0",
+        kind=ExtensionKind.LANGUAGE_PROFILE,
+        capabilities=("detected-languages",),
+        coverage_note="v0 language inventory only; detection does not imply analysis",
+        enabled_by_default=True,
+    ),
+    ExtensionDescriptor(
+        id="vantex.core.structure",
+        version="0.1.0",
+        kind=ExtensionKind.ANALYZER,
+        capabilities=("sections", "metrics"),
+        coverage_note="v0 deterministic Python structure and import analysis",
+        enabled_by_default=True,
+    ),
+    ExtensionDescriptor(
+        id="vantex.core.reporting",
+        version="0.1.0",
+        kind=ExtensionKind.OUTPUT,
+        capabilities=("markdown", "json-v1"),
+        coverage_note="v0 additive JSON v1 and Markdown sections",
+        enabled_by_default=True,
+    ),
+    ExtensionDescriptor(
+        id="vantex.security.python_taint",
+        version="0.1.0",
+        kind=ExtensionKind.ANALYZER,
+        capabilities=("python-ast-taint-v1", "witness", "redaction"),
+        coverage_note="opt-in Python AST-only taint model; code is never executed",
+    ),
+    ExtensionDescriptor(
+        id="vantex.security.rules",
+        version="0.1.0",
+        kind=ExtensionKind.RULE,
+        capabilities=("VX-PY-001", "VX-PY-002", "VX-PY-003", "VX-PY-004", "VX-PY-005", "VX-PY-006"),
+        coverage_note="opt-in first Python rule family with golden fixtures",
+    ),
+    ExtensionDescriptor(
+        id="vantex.verification.witness",
+        version="0.1.0",
+        kind=ExtensionKind.POLICY,
+        capabilities=("digest", "line-digest", "path-containment"),
+        coverage_note="opt-in witness re-derivation from declared source lines",
+    ),
+    ExtensionDescriptor(
+        id="vantex.mcp.stdio",
+        version="0.1.0",
+        kind=ExtensionKind.MCP_TOOL,
+        capabilities=("scan", "attack_path", "diff"),
+        coverage_note="opt-in read-only local MCP stdio tools; no outbound network",
+    ),
+)
 
-    return ExtensionRegistry()
+
+def default_registry() -> ExtensionRegistry:
+    """Return the registry with built-in v0 and optional capability descriptors."""
+
+    return ExtensionRegistry(
+        DescriptorProvider(descriptor) for descriptor in BUILTIN_DESCRIPTORS
+    )

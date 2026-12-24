@@ -74,7 +74,13 @@ def test_scan_returns_redacted_findings_and_enforces_limits_and_redaction(
     assert len(envelope["result"]["findings"]) == 6
     assert "SuperSecretValue123!" not in json.dumps(envelope)
     assert envelope["coverage"]["rule_ids"]
-    assert envelope["result"]["extensions"] == []
+    extension_ids = [
+        item["id"]
+        for item in envelope["result"]["extensions"]
+        if isinstance(item, dict)
+    ]
+    assert "vantex.core.discovery" in extension_ids
+    assert "vantex.security.python_taint" not in extension_ids
 
     limited = _call(server, "scan", {
         "path": "unsafe",

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import pytest
 
 from vantex.extensions import (
+    KIND_CONTRACTS,
     AnalysisLimits,
     AnalysisOptions,
     ExtensionDescriptor,
@@ -50,7 +51,50 @@ def test_registry_registers_optional_providers_deterministically() -> None:
         "z.rule",
     ]
     assert registry.get("a.rule").descriptor.version == "1.0.0"
-    assert default_registry().descriptors() == ()
+    assert [item.id for item in default_registry().descriptors()] == [
+        "vantex.core.discovery",
+        "vantex.core.languages",
+        "vantex.core.reporting",
+        "vantex.core.structure",
+        "vantex.mcp.stdio",
+        "vantex.security.python_taint",
+        "vantex.security.rules",
+        "vantex.verification.witness",
+    ]
+
+
+def test_every_extension_kind_has_a_typed_contract() -> None:
+    assert set(KIND_CONTRACTS) == set(ExtensionKind)
+    expected_methods = {
+        ExtensionKind.DISCOVERY: "discover",
+        ExtensionKind.LANGUAGE_PROFILE: "profile",
+        ExtensionKind.ANALYZER: "analyze",
+        ExtensionKind.RULE: "evaluate",
+        ExtensionKind.OUTPUT: "render",
+        ExtensionKind.POLICY: "check",
+        ExtensionKind.MCP_TOOL: "call",
+        ExtensionKind.RENDERER: "render",
+    }
+    for kind, method in expected_methods.items():
+        contract = KIND_CONTRACTS[kind]
+        assert hasattr(contract, "descriptor")
+        assert hasattr(contract, method)
+
+    registry = default_registry()
+    enabled = registry.descriptors(options=AnalysisOptions())
+    assert all(item.enabled_by_default for item in enabled)
+    assert [item.id for item in enabled] == [
+        "vantex.core.discovery",
+        "vantex.core.languages",
+        "vantex.core.reporting",
+        "vantex.core.structure",
+    ]
+    activated = registry.descriptors(
+        options=AnalysisOptions(
+            enabled_extensions=frozenset({"vantex.security.python_taint"})
+        )
+    )
+    assert "vantex.security.python_taint" in [item.id for item in activated]
 
 
 def test_registry_rejects_invalid_and_duplicate_providers() -> None:
