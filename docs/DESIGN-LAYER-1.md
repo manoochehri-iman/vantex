@@ -111,8 +111,8 @@ Rules:
 
 Implemented with `ast` only, without executing code.
 
-- **IR** (`vantex.ir`): `FileNode`, `ModuleNode`, `SymbolNode`, `StatementNode`,
-  `GraphEdge`, `CodeGraph` with stable IDs (`path::qualname::line`) and
+- **IR** (`vantex.ir`): `GraphNode`, `GraphEdge`, `CodeGraph` with `NodeKind`
+  and `EdgeKind` enums, stable IDs (`path::[qualifier::]name@line`) and
   provenance (`path:line`). Deterministic ordering everywhere.
 - **Sources**: `sys.argv`, `input()`, `os.environ[...]`, `os.getenv`,
   `request.args/form/json/data/headers/query_params`, `path_params`,
@@ -120,8 +120,9 @@ Implemented with `ast` only, without executing code.
 - **Sinks**: `eval`/`exec`/`compile`, SQL string execution (`cursor.execute`,
   `session.execute`, `text(...)`), `os.system`/`os.popen`/
   `subprocess.*(shell=True)`, `pickle.loads`/`yaml.load` (unsafe),
-  `open`/`Path.write_*` with untrusted path, `requests.*`/`urllib` with
-  untrusted URL (SSRF), logging of secret-derived values.
+  `open`/`Path.write_*` with untrusted path. SSRF URL sinks and
+  secret-derived logging detection are deferred additive rule families and
+  are outside the Layer 1 `CoverageManifest`.
 - **Propagation**: conservative intraprocedural data-flow over assignments,
   f-strings, `%`/`+` formatting, `.format()`, joins, container literals and
   one-hop intra-module function calls; aliasing and attribute chains resolved
