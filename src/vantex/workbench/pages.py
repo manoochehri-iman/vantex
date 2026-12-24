@@ -23,7 +23,9 @@ class PageDescriptor(ExtensionDescriptor):
     status: str = "planned"
 
     def to_dict(self) -> dict[str, object]:
-        base = super().to_dict()
+        # Explicit base call: frozen slotted dataclasses recreate the subclass on
+        # Python 3.10-3.12, which breaks zero-argument super() in that class body.
+        base = ExtensionDescriptor.to_dict(self)
         base.update(
             {
                 "title": self.title,
