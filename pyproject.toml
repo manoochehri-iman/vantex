@@ -24,6 +24,7 @@ dev = [
 
 [project.scripts]
 vantex = "vantex.cli:main"
+vantex-mcp = "vantex.mcp.server:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

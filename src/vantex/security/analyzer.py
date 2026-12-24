@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -205,6 +206,7 @@ class _ModuleScanner:
         self._seen: set[tuple[str, int, int, str]] = set()
         self.warnings: list[str] = []
         self.env: dict[str, EvidenceStep] = {}
+        self.origins: dict[EvidenceStep, EvidenceStep] = {}
 
     def _step(
         self,
@@ -335,13 +337,16 @@ class _ModuleScanner:
         route_params: dict[str, EvidenceStep],
     ) -> None:
         taint = self._expression_taint(value, route_params, line)
+        origin = self.origins.get(taint, taint) if taint is not None else None
         for name in _target_names(target):
-            if taint is not None:
-                self.env[name] = self._step(
+            if taint is not None and origin is not None:
+                assignment = self._step(
                     "assignment", name, "data_flow",
                     f"Tainted value assigned to {name}",
                     line, value,
                 )
+                self.origins[assignment] = origin
+                self.env[name] = assignment
             else:
                 self.env.pop(name, None)
 
@@ -479,12 +484,15 @@ class _ModuleScanner:
                     )
             if source is None:
                 continue
+            origin = self.origins.get(source, source)
             sink = self._step("sink", sink_name, "sink", reason, node.lineno, node)
             middle = tuple(
                 step for step in self.env.values()
                 if step.line <= node.lineno and step.path == self.path
             )
-            chain = self._bounded_chain(source, middle, sink)
+            if origin != source:
+                middle = (source, *middle)
+            chain = self._bounded_chain(origin, middle, sink)
             self._emit(rule_id, chain)
 
     def _bounded_chain(
@@ -549,8 +557,12 @@ class PythonSecurityAnalyzer:
         warnings: list[str] = []
         nodes: list[Any] = []
         edges: list[Any] = []
+        started = time.monotonic()
 
         for file in snapshot.files:
+            if time.monotonic() - started > opts.limits.timeout_seconds:
+                warnings.append("time_limit_reached")
+                break
             if not file.path.endswith(".py"):
                 continue
             try:
