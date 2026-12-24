@@ -104,7 +104,11 @@ def test_architecture_doc_reflects_layer_1_and_adr_0002() -> None:
 
 
 def test_core_modules_never_import_workbench() -> None:
-    files = sorted(VANTEX_SOURCE.rglob("*.py"))
+    files = sorted(
+        path
+        for path in VANTEX_SOURCE.rglob("*.py")
+        if "workbench" not in path.relative_to(VANTEX_SOURCE).parts
+    )
     assert files
     violations: list[str] = []
     for path in files:

@@ -31,6 +31,7 @@ class ExtensionKind(str, Enum):
     POLICY = "policy"
     MCP_TOOL = "mcp_tool"
     RENDERER = "renderer"
+    PAGE = "page"
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +223,15 @@ class RendererExtension(Protocol):
     ) -> object: ...
 
 
+class PageExtension(Protocol):
+    """Declare one dedicated workbench page without editing the UI shell."""
+
+    @property
+    def descriptor(self) -> ExtensionDescriptor: ...
+
+    def page(self) -> ExtensionDescriptor: ...
+
+
 KIND_CONTRACTS: dict[ExtensionKind, type] = {
     ExtensionKind.DISCOVERY: DiscoveryExtension,
     ExtensionKind.LANGUAGE_PROFILE: LanguageProfileExtension,
@@ -231,6 +241,7 @@ KIND_CONTRACTS: dict[ExtensionKind, type] = {
     ExtensionKind.POLICY: PolicyExtension,
     ExtensionKind.MCP_TOOL: MCPToolExtension,
     ExtensionKind.RENDERER: RendererExtension,
+    ExtensionKind.PAGE: PageExtension,
 }
 
 

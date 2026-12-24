@@ -74,6 +74,7 @@ def test_every_extension_kind_has_a_typed_contract() -> None:
         ExtensionKind.POLICY: "check",
         ExtensionKind.MCP_TOOL: "call",
         ExtensionKind.RENDERER: "render",
+        ExtensionKind.PAGE: "page",
     }
     for kind, method in expected_methods.items():
         contract = KIND_CONTRACTS[kind]
