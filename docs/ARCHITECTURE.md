@@ -7,11 +7,16 @@ It is a factual architecture note, not a roadmap.
 
 VANTEX is a standalone product with one public surface:
 
-- CLI: `vantex analyze ...` and `python -m vantex ...` (`src/vantex/cli.py`)
+- CLI: `vantex analyze ...`, `vantex verify ...`, `vantex mcp serve ...` and
+  `python -m vantex ...` (`src/vantex/cli.py`)
 - Python API: discovery, metadata, language detection, import/structure
-  analyzers, and report builders (`src/vantex/`)
-- Output contract: Markdown sections and JSON `schema_version: 1`
-  (`src/vantex/reporting.py`)
+  analyzers, report builders, optional extension registry, evidence/verifier
+  and Python taint analyzer (`src/vantex/`)
+- Output contract: Markdown sections and additive JSON `schema_version: 1`
+  (`src/vantex/reporting.py`), plus opt-in `findings`/`coverage`/`extensions`
+  keys and the read-only MCP envelope (`vantex.mcp`)
+- Extension contracts: [docs/DESIGN-LAYER-1.md](DESIGN-LAYER-1.md) and
+  [docs/EXTENSION-GUIDES.md](EXTENSION-GUIDES.md)
 
 VANTEX is self-contained: it has no external runtime dependencies and its tests
 do not depend on any surrounding repository layout, enforced by
@@ -121,7 +126,8 @@ These are recorded decisions for later work, not active implementation:
 
 - Keep Python analysis fully capable; do not weaken it for genericity.
 - Keep one VANTEX product/CLI/report/discovery core.
-- Do not add a plugin framework or broad rewrite without a proven need.
+- Extension seams are limited to the typed contracts in `vantex.extensions`;
+  workbench capabilities attach outside core per [ADR 0002](../ADR/0002-workbench-architecture.md).
 - Do not treat "detected language" as "analyzed language" in docs or reports.
 - Any new analyzer/language support needs an explicit design note first
   (value, accuracy level, limits, tests, docs, stdlib/dependency impact).
