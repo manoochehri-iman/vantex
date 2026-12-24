@@ -1,6 +1,6 @@
 # Layer 1 design: provable findings, optional extensions, MCP
 
-- **Status:** Proposed for implementation
+- **Status:** Implemented (Layer 1, 2026-12-24)
 - **Date:** 2026-12-24
 - **Scope:** B1 (evidence core + extensibility), first Python-first 🔴 security rules, B5 (MCP `scan` / `attack_path` / `diff`)
 - **Non-goal:** changing any existing v0 report, CLI default, warning code, section registry or JSON v1 key
@@ -48,6 +48,11 @@ The core knows only the registry and the contracts, never concrete providers.
 | `mcp_tool` | `MCPToolExtension` | B5 `explain`, `simulate`, `verify`, `policy_check` beyond the first three tools |
 | `renderer` | `RendererExtension` | B6 Mermaid/DOT/HTML single-file map, clickable node inspector |
 
+Each seam has a typed `Protocol` in `vantex.extensions` indexed by
+`KIND_CONTRACTS`. `default_registry()` declares built-in v0 capabilities as
+enabled-by-default descriptors (`DescriptorProvider`) and Layer 1 optional
+capabilities as disabled-by-default descriptors.
+
 `ExtensionRegistry` responsibilities:
 
 - `register(provider)` validates a unique `ExtensionDescriptor` (`id`, `version`,
@@ -90,10 +95,10 @@ Rules:
 
 - `verifier_digest` = SHA-256 of the canonical JSON of `(rule_id, chain,
   source:line, sink:line)`. The verifier recomputes the digest **and** re-reads
-  the referenced source lines from disk, verifies the AST node kind and checks
-  that each chain step is present in the source file. A finding is `verified`
-  only when all checks pass; otherwise `vantex verify` reports a mismatch and
-  exits non-zero.
+  the referenced source lines from disk, checking exact line digests, redaction
+  format, path containment, endpoint alignment and AST parseability of the
+  referenced Python files. A finding is `verified` only when all checks pass;
+  otherwise `vantex verify` reports a mismatch and exits non-zero.
 - `CoverageManifest` is attached to extended JSON output and to every MCP
   `scan` envelope. It names the model (`python-ast-taint-v1`), the exact rule
   IDs, file kinds, node/edge kinds and explicit blind spots (dynamic import,
@@ -106,8 +111,8 @@ Rules:
 
 Implemented with `ast` only, without executing code.
 
-- **IR** (`vantex.ir`): `FileNode`, `ModuleNode`, `SymbolNode`, `StatementNode`,
-  `GraphEdge`, `CodeGraph` with stable IDs (`path::qualname::line`) and
+- **IR** (`vantex.ir`): `GraphNode`, `GraphEdge`, `CodeGraph` with `NodeKind`
+  and `EdgeKind` enums, stable IDs (`path::[qualifier::]name@line`) and
   provenance (`path:line`). Deterministic ordering everywhere.
 - **Sources**: `sys.argv`, `input()`, `os.environ[...]`, `os.getenv`,
   `request.args/form/json/data/headers/query_params`, `path_params`,
@@ -115,8 +120,9 @@ Implemented with `ast` only, without executing code.
 - **Sinks**: `eval`/`exec`/`compile`, SQL string execution (`cursor.execute`,
   `session.execute`, `text(...)`), `os.system`/`os.popen`/
   `subprocess.*(shell=True)`, `pickle.loads`/`yaml.load` (unsafe),
-  `open`/`Path.write_*` with untrusted path, `requests.*`/`urllib` with
-  untrusted URL (SSRF), logging of secret-derived values.
+  `open`/`Path.write_*` with untrusted path. SSRF URL sinks and
+  secret-derived logging detection are deferred additive rule families and
+  are outside the Layer 1 `CoverageManifest`.
 - **Propagation**: conservative intraprocedural data-flow over assignments,
   f-strings, `%`/`+` formatting, `.format()`, joins, container literals and
   one-hop intra-module function calls; aliasing and attribute chains resolved
@@ -200,9 +206,10 @@ commit, then full `pytest` + `ruff` + `mypy` before merge:
    `verification.py`, `vantex verify`, golden fixtures, redaction tests.
 3. **PR 3 — `feat/mcp-server`**: `vantex.mcp` stdio server with `scan`,
    `attack_path`, `diff`, limits, path containment, redaction, protocol tests.
-4. **PR 4 — `docs/extension-guides`** (later): architecture extension section
-   and contributor guide for adding providers. README refresh deferred until a
-   release bundles the new capabilities.
+4. **`docs/extension-guides`**: typed seam contracts (`KIND_CONTRACTS`),
+   built-in descriptors and contributor guide for adding providers
+   (`docs/EXTENSION-GUIDES.md`). README refresh deferred until a release
+   bundles the new capabilities.
 
 Acceptance: ≥95% coverage, `ruff` and `mypy` clean, CI 8/8, all default v0
 reports unchanged, every emitted finding is verified by `vantex verify`, no

@@ -189,6 +189,13 @@ def test_verifier_rejects_tampered_lines_paths_and_metadata(tmp_path: Path) -> N
     ).verified is False
 
 
+def test_cli_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == "vantex 0.1.0"
+
+
 def test_cli_security_markdown_and_extension_flags(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
